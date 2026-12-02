@@ -43,6 +43,9 @@
       not: /\btransgender\b|\bsexual orientation\b/ },
     { key: 'dateOfBirth', label: 'Date of birth', group: 'Personal', input: 'date', ac: ['bday'],
       re: /\b(date of birth|birth\s*date|birthday|dob)\b|\bdo[ğg]um tarihi\b|\bgeburtsdatum\b|\bgeboortedatum\b|\bdate de naissance\b|\bfecha de nacimiento\b/ },
+    { key: 'age', label: 'Age (leave blank to work it out from date of birth)', group: 'Personal', input: 'number', derived: true,
+      re: /\bage(\s*(range|group|bracket))?\b|\bhow old\b|\byas[ıi]n[ıi]z?\b|\byas aral[ıi]g[ıi]\b|\balter\b|\bleeftijd\b|\bedad\b/,
+      not: /\b(average|minimum age|legal age|18)\b/ },
     { key: 'nationality', label: 'Nationality / citizenship', group: 'Personal',
       re: /\bnationality\b|\bcitizenship\b|\buyru[ğg]u?\b|\bstaatsangeh[öo]rigkeit\b|\bnationaliteit\b|\bnationalit[ée]\b|\bnacionalidad\b/ },
 
@@ -219,6 +222,14 @@
     d.phoneNational = num;
     d.phone = num ? join([cc, num], ' ') : '';
     d.preferredName = v('preferredName') || v('firstName');
+    d.age = v('age');
+    const dob = v('dateOfBirth').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!d.age && dob) {
+      const now = new Date();
+      let a = now.getFullYear() - +dob[1];
+      if (now.getMonth() + 1 < +dob[2] || (now.getMonth() + 1 === +dob[2] && now.getDate() < +dob[3])) a--;
+      d.age = String(a);
+    }
     return d;
   }
 

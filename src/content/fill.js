@@ -238,7 +238,10 @@
       }
       case 'select': {
         const o = el.options[el.selectedIndex];
-        return !o || !o.value || PLACEHOLDER_OPT.test(o.text);
+        if (!o || !o.value || PLACEHOLDER_OPT.test(o.text)) return true;
+        // A first option like "Decline to self-identify" preselected by the
+        // site is a default, not an answer the user gave.
+        return el.selectedIndex === 0 && !o.defaultSelected && DECLINE_RE.test(norm(o.text));
       }
       case 'radio': return !c.els.some((r) => r.checked);
       case 'buttons': return !c.els.some((b) => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-checked') === 'true' || /\b(selected|active|checked)\b/i.test(b.className));

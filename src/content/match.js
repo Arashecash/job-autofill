@@ -18,6 +18,7 @@
 
   const SOURCE_WEIGHT = { label: 1, aria: 1, context: 0.9, placeholder: 0.75, attr: 0.7, describedBy: 0.3 };
   const THRESHOLD = 0.4;
+  const GENERIC_AC = new Set(['url']);
   const YESNO_KEYS = new Set(JA.FIELDS.filter((f) => f.options && f.options.join() === ',yes,no').map((f) => f.key));
 
   function scoreField(c, f) {
@@ -25,7 +26,12 @@
     let bestLen = 0;
     let strong = false;
     let sources = 0;
-    if (f.ac && c.ac.some((t) => f.ac.includes(t))) { best = 3; strong = true; sources++; }
+    // autocomplete is reliable, except generic tokens like "url" that sites
+    // put on every link field (LinkedIn, GitHub...): those only break ties.
+    if (f.ac && c.ac.some((t) => f.ac.includes(t))) {
+      const generic = c.ac.every((t) => GENERIC_AC.has(t));
+      best = generic ? 0.5 : 3; strong = !generic; sources++;
+    }
     for (const [src, w] of Object.entries(SOURCE_WEIGHT)) {
       const t = c.norm[src];
       if (!t) continue;
