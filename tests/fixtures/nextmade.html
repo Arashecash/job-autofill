@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Apply — Careers</title></head><body>
+<!-- Modelled on a real form: autocomplete="url" on the LinkedIn field, an age-range select, and a honeypot field. -->
+<form>
+  <label for="n">Name*</label><input id="n" name="name" autocomplete="name" required data-expect="Jane Doe">
+  <label for="p">Phone*</label><input id="p" type="tel" autocomplete="tel" placeholder="+" required data-expect="+90 5321234567">
+  <label for="li">LinkedIn profile*</label><input id="li" type="url" autocomplete="url" placeholder="https://www.linkedin.com/in/" name="linkedinUrl" required data-expect="https://linkedin.com/in/janedoe">
+  <label for="pf">Portfolio or GitHub</label><input id="pf" type="url" name="portfolioUrl" data-expect="https://janedoe.dev">
+  <label for="g">Gender</label><select id="g" name="gender" data-expect-text="Man"><option>Decline to self-identify</option><option>Woman</option><option>Man</option><option>Non-binary</option></select>
+  <label for="a">Age range</label><select id="a" name="ageRange" data-expect-text="35–44"><option>Decline to self-identify</option><option>18–24</option><option>25–34</option><option>35–44</option><option>45–54</option></select>
+  <div style="position:absolute;left:-9999px"><label for="hp">Leave this field empty</label><input id="hp" type="text" tabindex="-1" autocomplete="off" name="website" data-expect=""></div>
+  <label><input type="checkbox" name="consent" required data-expect-unchecked> I agree to the privacy policy</label>
+</form></body></html>

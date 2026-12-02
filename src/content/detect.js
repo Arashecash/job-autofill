@@ -38,6 +38,18 @@
     return r.width > 0 || r.height > 0;
   }
 
+  // Anti-bot "honeypot" fields: filling them gets the application flagged as spam.
+  const HONEYPOT = /leave (this|it)?\s*(field\s*)?(empty|blank)|do ?n[o']?t fill|honey\s*pot|if you are (a )?human/i;
+  function isHoneypot(el) {
+    const label = (el.labels && el.labels[0] ? el.labels[0].textContent : '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.placeholder || '');
+    if (HONEYPOT.test(label) || /honey\s*pot|hp_?field/i.test((el.name || '') + ' ' + (el.id || '') + ' ' + (el.className || ''))) return true;
+    if (el.tabIndex === -1 && el.getAttribute('autocomplete') === 'off' && el.tagName === 'INPUT') {
+      const r = el.getBoundingClientRect();
+      if (r.right < 0 || r.bottom < 0 || r.width < 2 || r.height < 2 || r.left > innerWidth + 100) return true;
+    }
+    return false;
+  }
+
   function isControl(el) {
     if (el.matches('input')) return !SKIP_INPUT_TYPES.has((el.type || 'text').toLowerCase());
     return true;
@@ -201,6 +213,7 @@
     for (const el of doc.querySelectorAll(CONTROL_SEL)) {
       if (!isControl(el) || el.disabled || el.readOnly && el.tagName !== 'BUTTON' && el.getAttribute('role') !== 'combobox') continue;
       if (el.closest('[data-job-autofill-ui]')) continue;
+      if (isHoneypot(el)) continue;
       const type = (el.type || '').toLowerCase();
       if (type === 'radio' || type === 'checkbox') {
         const vis = isVisible(el) || (el.labels && Array.from(el.labels).some(isVisible)) || isVisible(el.parentElement);
