@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Job Application Autofill",
+  "short_name": "Job Autofill",
+  "version": "0.1.0",
+  "description": "Fill job application forms in one click from a profile you set once. Works offline; optional Claude API key for unusual questions.",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": {
+    "default_title": "Job Autofill (Alt+Shift+F)",
+    "default_popup": "popup/popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "options_page": "options/options.html",
+  "background": { "service_worker": "src/background.js" },
+  "permissions": ["storage", "scripting", "contextMenus", "activeTab"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_idle",
+      "js": [
+        "src/shared/fields.js",
+        "src/shared/storage.js",
+        "src/content/detect.js",
+        "src/content/match.js",
+        "src/content/fill.js",
+        "src/content/ui.js",
+        "src/content/main.js"
+      ]
+    }
+  ],
+  "commands": {
+    "fill-form": {
+      "suggested_key": { "default": "Alt+Shift+F", "mac": "Alt+Shift+F" },
+      "description": "Fill the job application form on this page"
+    }
+  }
+}

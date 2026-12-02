@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><title>React controlled form</title></head><body>
+<!-- Needs react@18 and react-dom@18 in node_modules (served from /vendor/). Checks that React state, not just the DOM, receives the values. -->
+<div id="root"></div>
+<script src="/vendor/react.js"></script><script src="/vendor/react-dom.js"></script>
+<script>
+const h = React.createElement;
+function App() {
+  const [s, set] = React.useState({ first: '', email: '', country: '', why: '' });
+  const bind = (k) => ({ value: s[k], onChange: (e) => set((p) => Object.assign({}, p, { [k]: e.target.value })) });
+  return h('form', null,
+    h('label', { htmlFor: 'f' }, 'First name'), h('input', Object.assign({ id: 'f' }, bind('first'))),
+    h('label', { htmlFor: 'e' }, 'Email'), h('input', Object.assign({ id: 'e', type: 'email' }, bind('email'))),
+    h('label', { htmlFor: 'c' }, 'Country'), h('select', Object.assign({ id: 'c' }, bind('country')),
+      h('option', { value: '' }, 'Select'), h('option', { value: 'DE' }, 'Germany'), h('option', { value: 'TR' }, 'Türkiye')),
+    h('label', { htmlFor: 'w' }, 'Why do you want to join us?'), h('textarea', Object.assign({ id: 'w' }, bind('why'))),
+    h('output', { id: 'state-first', 'data-expect': 'Jane' }, s.first),
+    h('output', { id: 'state-email', 'data-expect': 'jane@example.com' }, s.email),
+    h('output', { id: 'state-country', 'data-expect': 'TR' }, s.country),
+    h('output', { id: 'state-why', 'data-expect': 'I like your mission.' }, s.why));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Job Autofill: profile & settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header class="top">
+    <img src="../icons/icon48.png" alt="">
+    <div>
+      <h1>Job Autofill</h1>
+      <p>Fill this in once. Everything stays in this browser (chrome.storage.local) unless you turn on the optional AI.</p>
+    </div>
+    <span id="saved" class="saved" hidden>Saved</span>
+  </header>
+
+  <nav>
+    <a href="#profile">Profile</a>
+    <a href="#snippets">Saved answers &amp; shortcuts</a>
+    <a href="#settings">Settings &amp; AI</a>
+    <a href="#backup">Backup</a>
+  </nav>
+
+  <section id="profile">
+    <h2>Profile</h2>
+    <p class="help">Leave derived fields empty and they are built for you: full name from first + last, address line 1 from street + number, location from city + country, full phone from code + number.</p>
+    <div id="profileGroups"></div>
+  </section>
+
+  <section id="snippets">
+    <h2>Saved answers &amp; shortcuts</h2>
+    <p class="help">
+      <b>Shortcut</b>: type it in any field (like <code>/l</code>) and it expands, like Text Blaze. Also in the right-click menu.<br>
+      <b>Keywords</b>: comma-separated phrases; when a form question contains one, this answer fills it.<br>
+      Use <code>{{key}}</code> to insert profile values, for example <code>{{linkedin}}</code>, <code>{{fullName}}</code>, <code>{{fullAddress}}</code>.
+    </p>
+    <div id="snippetList"></div>
+    <button id="addSnippet" class="secondary">+ Add answer</button>
+  </section>
+
+  <section id="settings">
+    <h2>Settings</h2>
+    <label class="check"><input type="checkbox" data-setting="highlight"> Outline fields after filling (green = profile, purple = AI, yellow = still needs you)</label>
+    <label class="check"><input type="checkbox" data-setting="overwrite"> Replace values already in fields</label>
+    <label class="check"><input type="checkbox" data-setting="expandShortcuts"> Expand shortcuts like <code>/l</code> while typing</label>
+    <p class="help">Keyboard shortcut for "Fill this form": change it at <a href="#" id="shortcutsLink">chrome://extensions/shortcuts</a>.</p>
+
+    <h3>Optional AI (Claude)</h3>
+    <p class="help">Rules handle the usual fields offline. With an Anthropic API key, fields the rules can't place are sent to Claude together with your profile and the page text, and Claude's answers are outlined in purple for you to review. The key is stored only in this browser.</p>
+    <label class="check"><input type="checkbox" data-setting="useAI"> Ask Claude about fields the rules could not fill</label>
+    <label class="check"><input type="checkbox" data-setting="draftFreeText"> Let Claude draft answers to open questions (textareas)</label>
+    <div class="grid">
+      <label>Anthropic API key<input type="password" data-setting="apiKey" placeholder="sk-ant-..." autocomplete="off"></label>
+      <label>Model
+        <select data-setting="model">
+          <option value="claude-opus-5-5">Claude Opus 5.5 (best answers)</option>
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
+          <option value="claude-haiku-5-5">Claude Haiku 5.5 (cheapest, fastest)</option>
+        </select>
+      </label>
+    </div>
+    <button id="testKey" class="secondary">Test key</button> <span id="testResult"></span>
+  </section>
+
+  <section id="backup">
+    <h2>Backup</h2>
+    <p class="help">Export saves profile, answers and settings (without the API key) to a JSON file. Import replaces what is here.</p>
+    <button id="export" class="secondary">Export JSON</button>
+    <label class="secondary file">Import JSON<input type="file" id="import" accept="application/json,.json" hidden></label>
+    <button id="reset" class="danger">Reset everything</button>
+  </section>
+
+  <script src="../src/shared/fields.js"></script>
+  <script src="../src/shared/storage.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

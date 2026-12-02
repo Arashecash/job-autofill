@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon32.png" alt="">
+    <h1>Job Autofill</h1>
+  </header>
+  <button id="fill" class="primary">Fill this form</button>
+  <p class="hint">Shortcut: <kbd id="shortcut">Alt+Shift+F</kbd></p>
+  <div id="result" class="result" hidden></div>
+  <label class="row"><input type="checkbox" id="useAI"> <span>Ask Claude about unusual fields</span></label>
+  <label class="row"><input type="checkbox" id="draftFreeText"> <span>Let Claude draft open answers</span></label>
+  <label class="row"><input type="checkbox" id="overwrite"> <span>Replace values already in fields</span></label>
+  <p id="aiNote" class="note" hidden>Add your Claude API key in settings to use AI.</p>
+  <footer>
+    <button id="clear" class="link">Clear outlines</button>
+    <button id="options" class="link">Profile &amp; settings</button>
+  </footer>
+  <script src="../src/shared/fields.js"></script>
+  <script src="../src/shared/storage.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

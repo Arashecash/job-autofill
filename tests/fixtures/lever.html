@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Acme - Lead Mobile Engineer</title></head><body>
+<form>
+  <ul>
+    <li class="application-question"><label><div class="application-label">Full name<span class="required">✱</span></div><div class="application-field"><input type="text" name="name" required data-expect="Jane Doe"></div></label></li>
+    <li class="application-question"><label><div class="application-label">Email<span class="required">✱</span></div><div class="application-field"><input type="email" name="email" required data-expect="jane@example.com"></div></label></li>
+    <li class="application-question"><label><div class="application-label">Phone</div><div class="application-field"><input type="text" name="phone" data-expect="+90 5321234567"></div></label></li>
+    <li class="application-question"><label><div class="application-label">Current location</div><div class="application-field"><input type="text" name="location" data-expect="Istanbul, Turkey"></div></label></li>
+    <li class="application-question"><label><div class="application-label">Current company</div><div class="application-field"><input type="text" name="org" data-expect="Acme Corp"></div></label></li>
+  </ul>
+  <h4>Links</h4>
+  <ul>
+    <li><label><div class="application-label">LinkedIn URL</div><input type="text" name="urls[LinkedIn]" data-expect="https://linkedin.com/in/janedoe"></label></li>
+    <li><label><div class="application-label">GitHub URL</div><input type="text" name="urls[GitHub]" data-expect="https://github.com/janedoe"></label></li>
+    <li><label><div class="application-label">Portfolio URL</div><input type="text" name="urls[Portfolio]" data-expect="https://janedoe.dev"></label></li>
+    <li><label><div class="application-label">Other website</div><input type="text" name="urls[Other]" data-expect="https://blog.janedoe.dev"></label></li>
+  </ul>
+  <div class="application-question">
+    <div class="application-label">Are you willing to relocate to Berlin?</div>
+    <ul><li><label><input type="radio" name="cards[0][field0]" value="Yes" data-expect-checked> Yes</label></li>
+        <li><label><input type="radio" name="cards[0][field0]" value="No"> No</label></li></ul>
+  </div>
+  <div class="application-question">
+    <div class="application-label">How many years of professional experience do you have?</div>
+    <ul><li><label><input type="radio" name="cards[0][field1]" value="0-5"> 0-5 years</label></li>
+        <li><label><input type="radio" name="cards[0][field1]" value="6-10"> 6-10 years</label></li>
+        <li><label><input type="radio" name="cards[0][field1]" value="10+" data-expect-checked> 10+ years</label></li></ul>
+  </div>
+  <div><label><textarea name="comments" placeholder="Add a cover letter or anything else you want to share." data-expect="Dear team, I am a mobile engineer."></textarea></label></div>
+  <label><input type="checkbox" name="consent" data-expect-unchecked> I agree to the privacy policy</label>
+</form></body></html>

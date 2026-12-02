@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Job Application for Senior Flutter Engineer at Acme</title></head><body>
+<h1>Senior Flutter Engineer</h1>
+<form id="application-form">
+  <div class="field"><label for="first_name">First Name<span>*</span></label><input id="first_name" name="first_name" required data-expect="Jane"></div>
+  <div class="field"><label for="last_name">Last Name<span>*</span></label><input id="last_name" name="last_name" required data-expect="Doe"></div>
+  <div class="field"><label for="preferred_name">Preferred First Name</label><input id="preferred_name" name="preferred_name" data-expect="Jane"></div>
+  <div class="field"><label for="email">Email<span>*</span></label><input id="email" type="email" name="email" required data-expect="jane@example.com"></div>
+  <div class="field"><label for="phone">Phone</label>
+    <div class="iti"><select aria-label="Country" data-expect-text="Turkey (+90)"><option value="">Select</option><option value="us">United States (+1)</option><option value="tr">Turkey (+90)</option></select>
+    <input id="phone" type="tel" name="phone" data-expect="5321234567"></div></div>
+  <div class="field"><label id="loc-label" for="loc">Location (City)</label>
+    <input id="loc" role="combobox" aria-autocomplete="list" aria-controls="loc-list" aria-labelledby="loc-label" data-combo="Istanbul, Istanbul, Turkey|Izmir, Turkey|Istra, Croatia" data-expect="Istanbul, Istanbul, Turkey">
+    <ul id="loc-list" role="listbox" hidden></ul></div>
+  <div class="field"><label for="li">LinkedIn Profile</label><input id="li" name="job_application[answers_attributes][0][text_value]" data-expect="https://linkedin.com/in/janedoe"></div>
+  <div class="field"><label for="web">Website</label><input id="web" name="job_application[answers_attributes][1][text_value]" data-expect="https://blog.janedoe.dev"></div>
+  <div class="field"><label for="auth">Are you legally authorized to work in the country in which this job is located?*</label>
+    <select id="auth" data-expect-text="Yes"><option value="">--</option><option value="1">Yes</option><option value="0">No</option></select></div>
+  <div class="field"><label for="spons">Will you now or in the future require sponsorship for employment visa status?*</label>
+    <select id="spons" data-expect-text="Yes"><option value="">--</option><option value="1">Yes</option><option value="0">No</option></select></div>
+  <div class="field"><label for="hear">How did you hear about this job?</label><input id="hear" data-expect="LinkedIn"></div>
+  <div class="field"><label for="why">Why do you want to work at Acme?</label><textarea id="why" data-expect="I like your mission."></textarea></div>
+  <div class="field"><label for="ref">Who referred you? (name of the employee)</label><input id="ref" data-expect=""></div>
+  <h3>U.S. Equal Employment Opportunity information</h3>
+  <div class="field"><label for="gender">Gender</label>
+    <select id="gender" data-expect-text="Male"><option value="">Please select</option><option>Male</option><option>Female</option><option>Decline To Self Identify</option></select></div>
+  <div class="field"><label for="vet">Veteran Status</label>
+    <select id="vet" data-expect-text="I don't wish to answer"><option value="">Please select</option><option>I am a veteran</option><option>I am not a veteran</option><option>I don't wish to answer</option></select></div>
+  <div class="field"><label for="dis">Disability Status</label>
+    <select id="dis" data-expect-text="I do not want to answer"><option value="">Please select</option><option>Yes, I have a disability</option><option>No, I do not have a disability</option><option>I do not want to answer</option></select></div>
+  <button type="submit">Submit application</button>
+</form>
+<script src="widgets.js"></script></body></html>

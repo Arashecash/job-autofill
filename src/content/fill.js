@@ -1,0 +1,289 @@
+/*
+ * Puts values into controls the way a person would, so React, Angular and
+ * Vue forms notice: native value setters, input/change/blur events, real
+ * clicks on radios, buttons and dropdown options.
+ */
+(function (root) {
+  'use strict';
+  const JA = root.JA;
+  const norm = (s) => JA.detect.norm(s);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  const PLACEHOLDER_OPT = /^(select|choose|please select|please choose|pick|--+|-|none selected|seciniz|bitte w[aä]hlen|selecteer|seleccione|s[ée]lectionner)\b|^\s*$/i;
+  const YES_RE = /^(yes|y|true|evet|ja|oui|si)\b|^i (am|do|will|have|can|would)\b(?!.*\bnot\b)/;
+  const NO_RE = /^(no|n|false|hayir|nein|nee|non)\b|^i (am not|do not|don ?t|will not|won ?t|cannot|can ?t|have not|haven ?t|would not)\b/;
+  const DECLINE_RE = /decline|prefer not|don ?t wish|do not wish|not wish|do not want to (answer|say|disclose)|don ?t want to (answer|say|disclose)|not to (say|disclose|answer|identify|self identify)|rather not|choose not|not specified|i don ?t want/;
+
+  const ALIASES = [
+    ['turkey', 'turkiye', 'turkei', 'turquie', 'turquia', 'turkije', 'tr', 'tur', 'republic of turkey', 'turkiye cumhuriyeti'],
+    ['united states', 'united states of america', 'usa', 'us', 'u s', 'america'],
+    ['united kingdom', 'uk', 'u k', 'great britain', 'gb', 'england'],
+    ['germany', 'deutschland', 'de', 'deu'],
+    ['netherlands', 'the netherlands', 'holland', 'nederland', 'nl'],
+    ['united arab emirates', 'uae', 'ae'],
+    ['iran', 'iran islamic republic of', 'islamic republic of iran', 'ir'],
+    ['male', 'man', 'm', 'erkek', 'mannlich', 'masculino', 'homme'],
+    ['female', 'woman', 'f', 'kadin', 'weiblich', 'femenino', 'femme'],
+    ['non binary', 'nonbinary', 'non-binary', 'genderqueer'],
+    ['bachelor s degree', 'bachelors', 'bachelor', 'bachelor s', 'bsc', 'b sc', 'bs', 'b s', 'ba', 'b a', 'undergraduate', 'lisans', 'b s in computer'],
+    ['master s degree', 'masters', 'master', 'master s', 'msc', 'm sc', 'ms', 'm s', 'ma', 'yuksek lisans'],
+    ['mobile', 'cell', 'cellular', 'mobile phone', 'cep'],
+  ];
+  const aliasOf = new Map();
+  for (const group of ALIASES) for (const a of group) aliasOf.set(a, group);
+
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  function numberRangeScore(n, text) {
+    let m;
+    if ((m = text.match(/(\d+(?:\.\d+)?)\s*(?:-|–|to)\s*(\d+(?:\.\d+)?)/))) return n >= +m[1] && n <= +m[2] ? 90 : 0;
+    if ((m = text.match(/(\d+)\s*\+/)) || (m = text.match(/\b(?:more than|over|at least|above|min(?:imum)?)\s*(\d+)/))) return n >= +m[1] ? 85 : 0;
+    if ((m = text.match(/\b(?:less than|under|below|fewer than)\s*(\d+)/))) return n < +m[1] ? 85 : 0;
+    if ((m = text.match(/^(\d+)\b/))) return +m[1] === n ? 95 : 0;
+    return 0;
+  }
+
+  /** Pick the option that best expresses value. Returns {option, score} or null. */
+  function matchOption(options, value) {
+    const v = norm(value);
+    if (!v) return null;
+    const vAlias = aliasOf.get(v);
+    const isNum = /^\d+(\.\d+)?$/.test(v) ? parseFloat(v) : null;
+    const phoneCode = /^\+?\d{1,4}$/.test(value.trim()) && value.trim().startsWith('+') ? value.trim() : null;
+    let best = null;
+    for (const o of options) {
+      const t = norm(o.text);
+      const ov = norm(o.value);
+      if (!t && !ov) continue;
+      if (PLACEHOLDER_OPT.test(o.text || '') && !ov) continue;
+      let s = 0;
+      if (t === v || ov === v) s = 100;
+      else if (vAlias && (vAlias.includes(t) || vAlias.includes(ov))) s = 95;
+      else if (v === 'yes' && YES_RE.test(t)) s = 90;
+      else if (v === 'no' && NO_RE.test(t)) s = 90;
+      else if (DECLINE_RE.test(v) && DECLINE_RE.test(t)) s = 90;
+      else if (phoneCode && new RegExp('\\' + phoneCode + '(?!\\d)').test(o.text)) s = 88;
+      else if (isNum !== null && (s = numberRangeScore(isNum, String(o.text).toLowerCase()))) { /* s set */ }
+      else if (vAlias && vAlias.some((a) => a.length > 2 && new RegExp('\\b' + a + '\\b').test(t))) s = 75;
+      else if (t.startsWith(v + ' ') || t.startsWith(v + ',') || v.startsWith(t + ' ')) s = 70;
+      else if (v.length > 2 && new RegExp('\\b' + esc(v) + '\\b').test(t)) s = 60 - Math.min(t.length / 20, 10);
+      else if (t.length > 3 && new RegExp('\\b' + esc(t) + '\\b').test(v)) s = 55;
+      if (s && (!best || s > best.score)) best = { option: o, score: s };
+    }
+    return best && best.score >= 50 ? best : null;
+  }
+
+  function setNativeValue(el, value) {
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype
+      : el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+    setter.call(el, value);
+    // React tracks the last value it saw; resetting the tracker makes it see a change.
+    if (el._valueTracker) el._valueTracker.setValue('');
+    setter.call(el, value);
+  }
+
+  function fire(el, type, opts) {
+    const Ev = type.startsWith('key') ? KeyboardEvent : type.startsWith('mouse') || type === 'click' ? MouseEvent
+      : type.startsWith('pointer') ? (root.PointerEvent || MouseEvent) : type === 'input' ? InputEvent : Event;
+    el.dispatchEvent(new Ev(type, Object.assign({ bubbles: true, cancelable: true, composed: true }, opts || {})));
+  }
+
+  function realClick(el) {
+    for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) fire(el, t, { button: 0 });
+    el.click();
+  }
+
+  function formatFor(el, value) {
+    const type = (el.type || '').toLowerCase();
+    if (type === 'number') {
+      const m = String(value).match(/-?\d+(\.\d+)?/);
+      return m ? m[0] : '';
+    }
+    if (type === 'date') {
+      const m = String(value).match(/(\d{4})-(\d{2})-(\d{2})/);
+      return m ? m[0] : '';
+    }
+    if (type === 'tel') return String(value);
+    const max = el.maxLength;
+    if (max && max > 0 && String(value).length > max) return String(value).slice(0, max);
+    return String(value);
+  }
+
+  function fillText(el, value) {
+    el.focus({ preventScroll: true });
+    if (el.isContentEditable) {
+      document.execCommand('selectAll', false, null);
+      document.execCommand('insertText', false, value);
+    } else {
+      setNativeValue(el, formatFor(el, value));
+      fire(el, 'input', { inputType: 'insertText', data: value });
+      fire(el, 'change');
+    }
+    fire(el, 'blur');
+    el.blur();
+    return true;
+  }
+
+  function fillSelect(c, value) {
+    const hit = matchOption(c.options, value);
+    if (!hit) return false;
+    const el = c.el;
+    el.focus({ preventScroll: true });
+    setNativeValue(el, hit.option.value);
+    hit.option.el.selected = true;
+    fire(el, 'input');
+    fire(el, 'change');
+    fire(el, 'blur');
+    return true;
+  }
+
+  function fillChoice(c, value) {
+    const hit = matchOption(c.options, value);
+    if (!hit) return false;
+    const target = hit.option.el;
+    if (target.checked || target.getAttribute('aria-pressed') === 'true') return true;
+    realClick(target);
+    if (c.kind === 'radio' && !target.checked) { target.checked = true; fire(target, 'change'); }
+    return true;
+  }
+
+  function fillCheckbox(c, value) {
+    const want = /^(yes|true|1)$/i.test(String(value).trim());
+    if (want && !c.el.checked) realClick(c.el);
+    return want;
+  }
+
+  function visibleOptions(near) {
+    let scope = document;
+    const id = near && (near.getAttribute('aria-controls') || near.getAttribute('aria-owns'));
+    if (id && document.getElementById(id)) scope = document.getElementById(id);
+    return Array.from(scope.querySelectorAll('[role="option"], [data-automation-id="promptOption"], li[class*="option"]'))
+      .filter((o) => JA.detect.isVisible(o))
+      .map((o) => ({ text: (o.getAttribute('aria-label') || o.textContent || '').trim(), value: '', el: o }));
+  }
+
+  async function waitOptions(near, ms = 1800) {
+    const end = Date.now() + ms;
+    let opts = [];
+    while (Date.now() < end) {
+      opts = visibleOptions(near);
+      if (opts.length) {
+        await sleep(150); // let async lists settle
+        return visibleOptions(near);
+      }
+      await sleep(100);
+    }
+    return opts;
+  }
+
+  function closeMenus(el) {
+    fire(el || document.activeElement || document.body, 'keydown', { key: 'Escape', code: 'Escape', keyCode: 27 });
+  }
+
+  async function fillCombobox(c, value, key) {
+    const el = c.el;
+    el.focus({ preventScroll: true });
+    realClick(el);
+    const queries = [value];
+    if (value.includes(',')) queries.push(value.split(',')[0].trim());
+    for (const q of queries) {
+      if (el.tagName === 'INPUT') {
+        setNativeValue(el, q);
+        fire(el, 'input', { inputType: 'insertText', data: q });
+        fire(el, 'keydown', { key: q.slice(-1) });
+        fire(el, 'keyup', { key: q.slice(-1) });
+      }
+      const opts = await waitOptions(el);
+      if (!opts.length) {
+        // Plain autocomplete without a list (or slow API): keep the typed text.
+        if (el.tagName === 'INPUT' && q === queries[queries.length - 1]) { fire(el, 'change'); return true; }
+        continue;
+      }
+      let hit = matchOption(opts, value) || matchOption(opts, q);
+      if (!hit && (key === 'location' || key === 'city') && opts.length) hit = { option: opts[0], score: 50 };
+      if (hit) {
+        realClick(hit.option.el);
+        await sleep(120);
+        return true;
+      }
+    }
+    if (el.tagName === 'INPUT') { setNativeValue(el, ''); fire(el, 'input'); }
+    closeMenus(el);
+    return false;
+  }
+
+  async function fillListButton(c, value) {
+    realClick(c.el);
+    const opts = await waitOptions(c.el, 1500);
+    const hit = matchOption(opts, value);
+    if (hit) {
+      realClick(hit.option.el);
+      await sleep(150);
+      return true;
+    }
+    closeMenus(c.el);
+    return false;
+  }
+
+  function isEmpty(c) {
+    const el = c.el;
+    switch (c.kind) {
+      case 'text': case 'textarea':
+        return el.isContentEditable ? !el.textContent.trim() : !String(el.value || '').trim();
+      case 'combobox': {
+        if (String(el.value || '').trim()) return false;
+        const box = el.closest('[class*="container"], [class*="select"], [role="combobox"]') || el.parentElement;
+        return !(box && box.querySelector('[class*="singleValue"], [class*="single-value"], [class*="multiValue"], [class*="selected-value"]'));
+      }
+      case 'select': {
+        const o = el.options[el.selectedIndex];
+        return !o || !o.value || PLACEHOLDER_OPT.test(o.text);
+      }
+      case 'radio': return !c.els.some((r) => r.checked);
+      case 'buttons': return !c.els.some((b) => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-checked') === 'true' || /\b(selected|active|checked)\b/i.test(b.className));
+      case 'checkbox': return !el.checked;
+      case 'listbutton': return PLACEHOLDER_OPT.test((el.textContent || '').trim());
+      default: return true;
+    }
+  }
+
+  async function fillControl(c, value, key) {
+    switch (c.kind) {
+      case 'text': case 'textarea': return fillText(c.el, value);
+      case 'select': return fillSelect(c, value);
+      case 'radio': case 'buttons': return fillChoice(c, value);
+      case 'checkbox': return fillCheckbox(c, value);
+      case 'combobox': return fillCombobox(c, value, key);
+      case 'listbutton': return fillListButton(c, value);
+      default: return false;
+    }
+  }
+
+  /** Insert text at the caret of the focused field (context menu / shortcuts). */
+  function insertAtCaret(el, text, replaceBefore = 0) {
+    if (!el) return false;
+    if (el.isContentEditable) {
+      el.focus();
+      const sel = getSelection();
+      if (replaceBefore && sel.rangeCount) {
+        for (let i = 0; i < replaceBefore; i++) sel.modify('extend', 'backward', 'character');
+      }
+      document.execCommand('insertText', false, text);
+      return true;
+    }
+    if (!('value' in el) || typeof el.selectionStart !== 'number') {
+      return fillText(el, (el.value || '') + text);
+    }
+    const start = el.selectionStart - replaceBefore;
+    const end = el.selectionEnd;
+    const next = el.value.slice(0, start) + text + el.value.slice(end);
+    setNativeValue(el, next);
+    el.setSelectionRange(start + text.length, start + text.length);
+    fire(el, 'input', { inputType: 'insertText', data: text });
+    fire(el, 'change');
+    return true;
+  }
+
+  JA.fill = { fillControl, isEmpty, matchOption, insertAtCaret, setNativeValue, fire };
+})(globalThis);
