@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Contact</title></head><body>
+<form>
+  <div><span>Name</span><input name="n" data-expect="Jane Doe"></div>
+  <div><span>Address</span><textarea name="addr" data-expect="Bagdat Caddesi 123, Daire 4, Kadikoy, 34710 Istanbul, Turkey"></textarea></div>
+  <div><input name="mail" placeholder="Your e-mail" data-expect="jane@example.com"></div>
+  <div><input name="tel" autocomplete="tel" data-expect="+90 5321234567"></div>
+  <div><label for="ln">LinkedIn</label><input id="ln" data-expect="https://linkedin.com/in/janedoe"></div>
+  <div><input id="sc" name="sc"></div>
+</form>
+<div class="ashby">
+  <div class="q"><label>Are you open to working remotely?</label>
+    <div data-yesno><button>Yes</button><button>No</button></div></div>
+</div>
+<script src="widgets.js"></script></body></html>

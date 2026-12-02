@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><title>My Information - Workday</title></head><body>
+<div data-automation-id="applyFlowMyInfoPage">
+  <div data-automation-id="formField-countryDropdown"><label id="lbl-country">Country<abbr>*</abbr></label>
+    <button type="button" aria-haspopup="listbox" aria-labelledby="lbl-country" aria-controls="country-list" data-listbutton="United States of America|Germany|Türkiye|Netherlands" data-expect-text="Türkiye">Select One</button>
+    <ul id="country-list" role="listbox" hidden></ul></div>
+  <div data-automation-id="formField-legalNameSection_firstName"><label for="w1">Given Name(s)<abbr>*</abbr></label><input id="w1" data-automation-id="legalNameSection_firstName" aria-required="true" data-expect="Jane"></div>
+  <div data-automation-id="formField-legalNameSection_lastName"><label for="w2">Family Name<abbr>*</abbr></label><input id="w2" data-automation-id="legalNameSection_lastName" aria-required="true" data-expect="Doe"></div>
+  <div data-automation-id="formField-addressLine1"><label for="w3">Address Line 1</label><input id="w3" data-automation-id="addressSection_addressLine1" data-expect="Bagdat Caddesi 123"></div>
+  <div data-automation-id="formField-addressLine2"><label for="w3b">Address Line 2</label><input id="w3b" data-automation-id="addressSection_addressLine2" data-expect="Daire 4"></div>
+  <div data-automation-id="formField-city"><label for="w4">City</label><input id="w4" data-automation-id="addressSection_city" data-expect="Istanbul"></div>
+  <div data-automation-id="formField-postalCode"><label for="w5">Postal Code</label><input id="w5" data-automation-id="addressSection_postalCode" data-expect="34710"></div>
+  <div data-automation-id="formField-email"><label for="w6">Email Address</label><input id="w6" data-automation-id="email" data-expect="jane@example.com"></div>
+  <div data-automation-id="formField-phoneType"><label for="w7">Phone Device Type<abbr>*</abbr></label><select id="w7" data-automation-id="phone-device-type" data-expect-text="Mobile"><option value="">Select One</option><option>Landline</option><option>Mobile</option></select></div>
+  <div data-automation-id="formField-countryPhoneCode"><label for="w8">Country Phone Code<abbr>*</abbr></label><select id="w8" data-automation-id="countryPhoneCode" data-expect-text="Turkey (+90)"><option value="">Select One</option><option>Germany (+49)</option><option>Turkey (+90)</option><option>Tuvalu (+688)</option></select></div>
+  <div data-automation-id="formField-phoneNumber"><label for="w9">Phone Number<abbr>*</abbr></label><input id="w9" data-automation-id="phone-number" data-expect="5321234567"></div>
+  <div data-automation-id="formField-source"><label for="w10">How Did You Hear About Us?<abbr>*</abbr></label><input id="w10" data-expect="LinkedIn"></div>
+  <fieldset><legend>Have you previously worked for Acme?</legend>
+    <label><input type="radio" name="prev" value="true"> Yes</label><label><input type="radio" name="prev" value="false"> No</label></fieldset>
+</div>
+<script src="widgets.js"></script></body></html>

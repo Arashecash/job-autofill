@@ -1,0 +1,16 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Bewerbung</title></head><body>
+<form>
+  <p><label for="g1">Vorname *</label><input id="g1" name="vorname" data-expect="Jane"></p>
+  <p><label for="g2">Nachname *</label><input id="g2" name="nachname" data-expect="Doe"></p>
+  <p><label for="g3">Straße</label><input id="g3" name="strasse" data-expect="Bagdat Caddesi"></p>
+  <p><label for="g4">Hausnummer</label><input id="g4" name="hausnr" data-expect="123"></p>
+  <p><label for="g5">PLZ</label><input id="g5" name="plz" data-expect="34710"></p>
+  <p><label for="g6">Ort</label><input id="g6" name="ort" data-expect="Istanbul"></p>
+  <p><label for="g7">Land</label><select id="g7" name="land" data-expect-text="Türkei"><option value="">Bitte wählen</option><option>Deutschland</option><option>Österreich</option><option value="TR">Türkei</option></select></p>
+  <p><label for="g8">E-Mail-Adresse</label><input id="g8" type="email" data-expect="jane@example.com"></p>
+  <p><label for="g9">Telefonnummer</label><input id="g9" type="tel" data-expect="+90 5321234567"></p>
+  <p><label for="g10">Geburtsdatum</label><input id="g10" type="date" data-expect="1988-05-01"></p>
+  <p><label for="g11">Geschlecht</label><select id="g11" data-expect-text="Männlich"><option value="">Bitte wählen</option><option value="m">Männlich</option><option value="w">Weiblich</option><option value="d">Divers</option></select></p>
+  <p><label for="g12">Gehaltsvorstellung</label><input id="g12" data-expect="EUR 70,000"></p>
+  <p><label for="g13">Kündigungsfrist</label><input id="g13" data-expect="2 weeks"></p>
+</form></body></html>

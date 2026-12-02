@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Apply to Acme | LinkedIn</title></head><body>
+<div role="dialog" aria-label="Apply to Acme">
+  <h3>Contact info</h3>
+  <div class="fb-dash-form-element"><label for="l1">First name</label><input id="l1" required data-expect="Jane"></div>
+  <div class="fb-dash-form-element"><label for="l2">Last name</label><input id="l2" required data-expect="Doe"></div>
+  <div class="fb-dash-form-element"><label for="l3">Phone country code</label><select id="l3" required data-expect-text="Turkey (+90)"><option>Select an option</option><option>Germany (+49)</option><option>Turkey (+90)</option></select></div>
+  <div class="fb-dash-form-element"><label for="l4">Mobile phone number</label><input id="l4" required data-expect="5321234567"></div>
+  <div class="fb-dash-form-element"><label for="l5">Email address</label><select id="l5" required data-expect-text="jane@example.com"><option>Select an option</option><option>jane@example.com</option></select></div>
+  <h3>Additional questions</h3>
+  <div class="fb-dash-form-element"><label for="l6">How many years of work experience do you have with Flutter?</label><input id="l6" required data-expect="6"></div>
+  <div class="fb-dash-form-element"><label for="l6b">How many years of work experience do you have with Kotlin?</label><input id="l6b" required data-expect=""></div>
+  <fieldset><legend><span>Will you now or in the future require sponsorship for employment visa status (e.g. H-1B visa status)?</span></legend>
+    <div><input type="radio" id="r1" name="spon" value="Yes" data-expect-checked><label for="r1">Yes</label></div>
+    <div><input type="radio" id="r2" name="spon" value="No"><label for="r2">No</label></div></fieldset>
+  <div class="fb-dash-form-element"><label for="l7">What is your level of proficiency in English?</label><select id="l7" data-expect-text="Professional"><option>Select an option</option><option>None</option><option>Conversational</option><option>Professional</option><option>Native or bilingual</option></select></div>
+</div></body></html>

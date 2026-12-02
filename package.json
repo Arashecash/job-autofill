@@ -1,0 +1,17 @@
+{
+  "name": "job-autofill",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome extension that fills job application forms in one click",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "zip": "rm -f job-autofill.zip && zip -r job-autofill.zip manifest.json src popup options icons README.md LICENSE"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}
