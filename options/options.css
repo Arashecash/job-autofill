@@ -24,4 +24,5 @@ button, .file { font: inherit; cursor: pointer; border-radius: 6px; padding: 6px
 .snippet { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 10px 0; display: grid; grid-template-columns: 1fr 120px 2fr auto; gap: 8px; align-items: start; }
 .snippet textarea { grid-column: 1 / -1; min-height: 60px; }
 .snippet .del { border: 0; background: none; color: #dc2626; }
+.steps li { margin: 4px 0; }
 code { background: rgba(127,127,127,.15); padding: 0 4px; border-radius: 4px; }

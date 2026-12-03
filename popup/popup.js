@@ -42,6 +42,13 @@
     if (r.aiError) parts.push(`AI error: ${r.aiError}`);
     box.textContent = parts.join(' ');
   });
+  $('track').addEventListener('click', async () => {
+    const cur = (await JA.storage.load()).settings;
+    if (!cur.trackerUrl) { chrome.runtime.openOptionsPage(); return; }
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    await chrome.runtime.sendMessage({ type: 'tracker-open', tabId: tab.id });
+    window.close();
+  });
   $('clear').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'clear' }));
   $('options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 })();

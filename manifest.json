@@ -27,6 +27,7 @@
         "src/content/match.js",
         "src/content/fill.js",
         "src/content/ui.js",
+        "src/content/tracker.js",
         "src/content/main.js"
       ]
     }
