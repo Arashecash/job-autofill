@@ -138,6 +138,67 @@ for (const name of fs.readdirSync(fixtures).filter((f) => f.endsWith('.html') &&
   await page.close();
 }
 
+// Job tracker: page → dialog → stubbed Apps Script endpoint.
+{
+  await sw.evaluate(async () => {
+    const s = (await chrome.storage.local.get('settings')).settings;
+    await chrome.storage.local.set({ settings: Object.assign({}, s, { useAI: false, trackerUrl: 'https://script.google.com/macros/s/test/exec', trackerSecret: 'k', trackerAskOnSubmit: true }) });
+    globalThis.__trackerCalls = [];
+    globalThis.fetch = async (url, init) => {
+      const body = JSON.parse(init.body);
+      globalThis.__trackerCalls.push({ url, body });
+      const ans = body.action === 'lookup' ? { ok: true, found: false } : { ok: true, added: true, row: 7 };
+      return new Response(JSON.stringify(ans), { status: 200 });
+    };
+  });
+  const openDialog = (url) => sw.evaluate(async (u) => {
+    const [tab] = await chrome.tabs.query({ url: u });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id, frameIds: [0] }, func: () => globalThis.JA.tracker.dialog({}) });
+  }, url);
+  const readDialog = (page) => page.evaluate(() => {
+    const host = Array.from(document.querySelectorAll('[data-job-autofill-ui]')).find((h) => h.shadowRoot && h.shadowRoot.getElementById('company'));
+    if (!host) return null;
+    const v = (id) => host.shadowRoot.getElementById(id).value;
+    return { company: v('company'), role: v('role'), link: v('link'), source: v('source'), status: v('status'), location: v('location'), salary: v('salary'), title: host.shadowRoot.querySelector('h3').textContent };
+  });
+  const tcheck = (name, ok, got) => { checks++; if (!ok) failures++; console.log(`${ok ? '✓' : '✗'} tracker: ${name}${ok ? '' : '  got ' + JSON.stringify(got)}`); };
+
+  let page = await browser.newPage();
+  await page.goto(base + 'greenhouse.html', { waitUntil: 'load' });
+  await openDialog(base + 'greenhouse.html');
+  let d = await readDialog(page);
+  tcheck('greenhouse title → company/role', d && d.company === 'Acme' && d.role === 'Senior Flutter Engineer' && d.source === 'Company site' && d.status === 'Applied', d);
+  await page.evaluate(() => {
+    const host = Array.from(document.querySelectorAll('[data-job-autofill-ui]')).find((h) => h.shadowRoot && h.shadowRoot.getElementById('save'));
+    host.shadowRoot.getElementById('save').click();
+  });
+  await new Promise((r) => setTimeout(r, 500));
+  const calls = await sw.evaluate(() => globalThis.__trackerCalls);
+  const saved = calls.find((c) => c.body.action === 'save');
+  tcheck('save sends the row with the secret', saved && saved.body.secret === 'k' && saved.body.job.company === 'Acme' && saved.body.job.link === base + 'greenhouse.html', calls);
+  const msg = await page.evaluate(() => {
+    const host = Array.from(document.querySelectorAll('[data-job-autofill-ui]')).find((h) => h.shadowRoot && h.shadowRoot.getElementById('msg'));
+    return host && host.shadowRoot.getElementById('msg').textContent;
+  });
+  tcheck('shows the sheet row', msg === 'Added as row 7.', msg);
+  await page.close();
+
+  page = await browser.newPage();
+  await page.goto(base + 'lever.html', { waitUntil: 'load' });
+  await openDialog(base + 'lever.html');
+  d = await readDialog(page);
+  tcheck('JSON-LD → company, location, salary', d && d.company === 'Acme Corp' && d.role === 'Lead Mobile Engineer' && d.location === 'Remote · Berlin, DE' && d.salary === 'EUR 70,000–90,000 / year', d);
+  await page.close();
+
+  page = await browser.newPage();
+  await page.goto(base + 'linkedin.html', { waitUntil: 'load' });
+  await page.click('#submit-app');
+  await new Promise((r) => setTimeout(r, 1500));
+  d = await readDialog(page);
+  tcheck('pressing "Submit application" offers to add it', d && /Add this application/.test(d.title), d);
+  await page.close();
+}
+
 await browser.close();
 server.close();
 console.log(failures ? `\n${failures} problem(s) in ${checks} checks` : `\nAll ${checks} checks passed`);

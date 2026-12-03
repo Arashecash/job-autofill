@@ -129,6 +129,33 @@
     renderAll();
   });
 
+  // ---------------------------------------------------------------- tracker
+  function randomSecret() {
+    const b = new Uint8Array(18);
+    crypto.getRandomValues(b);
+    return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+  if (!state.settings.trackerSecret) {
+    state.settings.trackerSecret = randomSecret();
+    JA.storage.save({ settings: state.settings });
+  }
+  $('#newSecret').addEventListener('click', () => {
+    if (state.settings.trackerUrl && !confirm('A new key means you must copy the script into Apps Script again and redeploy. Continue?')) return;
+    state.settings.trackerSecret = randomSecret();
+    save();
+    renderSettings();
+  });
+  $('#copyScript').addEventListener('click', async () => {
+    const code = await (await fetch(chrome.runtime.getURL('tracker/Code.gs'))).text();
+    await navigator.clipboard.writeText(code.replace('__SECRET__', state.settings.trackerSecret));
+    $('#trackerResult').textContent = 'Script copied with your secret key.';
+  });
+  $('#testTracker').addEventListener('click', async () => {
+    $('#trackerResult').textContent = 'Testing…';
+    const r = await chrome.runtime.sendMessage({ type: 'tracker', action: 'ping', settings: state.settings });
+    $('#trackerResult').textContent = r && r.ok ? `Connected to "${r.spreadsheet}" → ${r.sheet}.` : `Failed: ${(r && r.error) || 'no answer'}`;
+  });
+
   function renderAll() { renderProfile(); renderSnippets(); renderSettings(); }
   renderAll();
 })();

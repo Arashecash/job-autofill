@@ -7,7 +7,7 @@ const JA = globalThis.JA;
 
 const CONTENT_FILES = [
   'src/shared/fields.js', 'src/shared/storage.js',
-  'src/content/detect.js', 'src/content/match.js', 'src/content/fill.js', 'src/content/ui.js', 'src/content/main.js',
+  'src/content/detect.js', 'src/content/match.js', 'src/content/fill.js', 'src/content/ui.js', 'src/content/tracker.js', 'src/content/main.js',
 ];
 
 // ------------------------------------------------------------------ fill
@@ -33,6 +33,8 @@ async function fillTab(tabId) {
       else total[k] += v[k] || 0;
     }
   }
+  const { settings } = await JA.storage.load();
+  total.tracker = !!settings.trackerUrl;
   await showToast(tabId, total);
   return total;
 }
@@ -47,6 +49,7 @@ function toastHtml(t) {
   if (t.review) lines.push(`<span class="k" style="background:${c.review}"></span>${t.review} required field${t.review === 1 ? ' still needs' : 's still need'} you`);
   if (t.skipped) lines.push(`${t.skipped} already had a value (kept)`);
   if (t.aiError) lines.push(`<span style="color:#ffb4a8">AI: ${escapeHtml(t.aiError)}</span>`);
+  if (t.tracker) lines.push('<a href="#" data-act="tracker" style="color:#7ee2b8">+ Add to job tracker</a>');
   return lines.join('<br>');
 }
 const JA_COLORS = { profile: '#22a06b', ai: '#8f5bd6', review: '#e2a400' };
@@ -79,6 +82,7 @@ async function buildMenus() {
   const d = JA.derive(profile);
   chrome.contextMenus.create({ id: 'ja', title: 'Job Autofill', contexts: ['all'] });
   chrome.contextMenus.create({ id: 'ja-fill', parentId: 'ja', title: 'Fill this form', contexts: ['all'] });
+  chrome.contextMenus.create({ id: 'ja-track', parentId: 'ja', title: 'Add this job to tracker…', contexts: ['all'] });
   chrome.contextMenus.create({ id: 'ja-sep', parentId: 'ja', type: 'separator', contexts: ['editable'] });
   for (const s of snippets) {
     if (!s.text) continue;
@@ -99,6 +103,9 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const id = String(info.menuItemId);
   if (id === 'ja-fill') return fillTab(tab.id);
   if (id === 'ja-options') return chrome.runtime.openOptionsPage();
+  if (id === 'ja-track') {
+    return chrome.scripting.executeScript({ target: { tabId: tab.id, frameIds: [0] }, func: () => globalThis.JA && globalThis.JA.tracker && globalThis.JA.tracker.dialog({}) });
+  }
   const { profile, snippets } = await JA.storage.load();
   let text = '';
   if (id.startsWith('ja-snip:')) {
@@ -154,12 +161,52 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     aiFill(msg).then(sendResponse, (e) => sendResponse({ error: e.message }));
     return true;
   }
+  if (msg.type === 'tracker') {
+    trackerCall(msg.action, msg.job, msg.settings).then(sendResponse, (e) => sendResponse({ error: e.message }));
+    return true;
+  }
+  if (msg.type === 'tracker-prompt' || msg.type === 'tracker-open') {
+    const tabId = sender.tab ? sender.tab.id : msg.tabId;
+    chrome.scripting.executeScript({
+      target: { tabId, frameIds: [0] },
+      func: (auto) => globalThis.JA && globalThis.JA.tracker ? globalThis.JA.tracker.dialog({ auto }) : 'missing',
+      args: [msg.type === 'tracker-prompt'],
+    }).then(async ([r]) => {
+      if (r && r.result === 'missing') {
+        await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, files: CONTENT_FILES });
+        await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: () => globalThis.JA.tracker.dialog({}) });
+      }
+      sendResponse({ ok: true });
+    }, (e) => sendResponse({ error: e.message }));
+    return true;
+  }
   if (msg.type === 'ai-test') {
     testKey(msg).then(sendResponse, (e) => sendResponse({ error: e.message }));
     return true;
   }
   return false;
 });
+
+// --------------------------------------------------- Google Sheets tracker
+async function trackerCall(action, job, override) {
+  const settings = Object.assign({}, (await JA.storage.load()).settings, override || {});
+  if (!settings.trackerUrl) throw new Error('Add your tracker web app URL in Job Autofill settings first.');
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(settings.trackerUrl)) throw new Error('The tracker URL should start with https://script.google.com/');
+  const res = await fetch(settings.trackerUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain;charset=utf-8' }, // plain text keeps Apps Script happy
+    body: JSON.stringify({ action, job: job || {}, secret: settings.trackerSecret }),
+    redirect: 'follow',
+  });
+  const text = await res.text();
+  let json;
+  try { json = JSON.parse(text); } catch (e) {
+    if (/accounts\.google\.com|Sign in/i.test(text)) throw new Error('The web app asks for a Google sign-in. Redeploy it with "Who has access: Anyone".');
+    throw new Error(`Unexpected answer from the tracker (HTTP ${res.status}).`);
+  }
+  if (!json.ok) throw new Error(json.error || 'Tracker error');
+  return json;
+}
 
 // -------------------------------------------------------------- Claude API
 // Plain fetch to the Messages API: this extension has no build step, so it

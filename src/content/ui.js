@@ -60,6 +60,8 @@
       </style>
       <div class="t"><span class="x" title="Close">✕</span>${html}</div>`;
     host.shadowRoot.querySelector('.x').onclick = () => { host.shadowRoot.innerHTML = ''; };
+    const tr = host.shadowRoot.querySelector('[data-act="tracker"]');
+    if (tr) tr.onclick = (e) => { e.preventDefault(); host.shadowRoot.innerHTML = ''; JA.tracker && JA.tracker.dialog(); };
     clearTimeout(host._t);
     if (ms) host._t = setTimeout(() => { if (host) host.shadowRoot.innerHTML = ''; }, ms);
   }

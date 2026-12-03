@@ -40,6 +40,21 @@ On the settings page, *Saved answers & shortcuts* holds reusable text. Each answ
 - **keywords** (comma-separated) — when a form question contains one, that answer fills it, e.g. keywords `why do you want, why are you interested` for a standard "Why us?" answer;
 - `{{key}}` placeholders, e.g. `{{fullName}}`, `{{linkedin}}`, `{{fullAddress}}`, `{{location}}`, `{{phone}}`.
 
+## Job tracker (Google Sheets)
+
+Log each application to a Google Sheet in one click. **+ Add this job to tracker** is in the popup, the right-click menu and the message after a fill. You can also turn on a prompt that appears when you press *Submit application*.
+
+The form is pre-filled from the page: company and role from the job posting's structured data, page title or URL (Greenhouse, Lever, Ashby, Workday, LinkedIn), plus the job link, source (LinkedIn, Wellfound, Company site, …), remote/location, salary, today's date and status *Applied*. You check it and click **Save to sheet**. If the job link (or company + role) is already in the sheet, that row is updated instead of a new one being added.
+
+Setup, once (the settings page walks you through it):
+
+1. Settings → **Job tracker** → **Copy script**. The copy already includes your secret key.
+2. In your sheet: **Extensions → Apps Script**, paste over `Code.gs`, and set `SHEET_NAME` to your tab name. Save.
+3. **Deploy → New deployment → Web app**. Execute as *Me*. Who has access: *Anyone*.
+4. Paste the `/exec` URL into settings and click **Test connection**.
+
+The script ([`tracker/Code.gs`](tracker/Code.gs)) finds columns by their header text (`Date applied`, `Company`, `Role`, `Job link`, `Source`, `Status`, …). It writes into the first row with no company, so rows pre-formatted with checkboxes are reused. Dropdown cells snap to an allowed option. It rejects any request without the secret key.
+
 ## Optional AI (Claude)
 
 Everything above runs offline. If you add an [Anthropic API key](https://console.anthropic.com/) on the settings page and turn on *Ask Claude about fields the rules could not fill*:
@@ -64,6 +79,8 @@ src/content/detect.js  find controls and the text that describes them
 src/content/match.js   score fields, resolve by context (address/name/phone rules)
 src/content/fill.js    set values React-safely, pick options, drive dropdowns
 src/content/ui.js      outlines and the result toast
+src/content/tracker.js job info from the page, the tracker dialog, submit prompt
+tracker/Code.gs        Google Apps Script web app that writes to your sheet
 src/content/main.js    run(), insert(), shortcut expansion
 src/background.js      toolbar/shortcut/menu entry points, Claude API call
 ```

@@ -204,6 +204,9 @@
     draftFreeText: true,       // let Claude draft answers to open questions (needs useAI)
     apiKey: '',
     model: 'claude-opus-5-5',
+    trackerUrl: '',            // Google Apps Script web app URL (see tracker/Code.gs)
+    trackerSecret: '',         // shared secret, also pasted into the script
+    trackerAskOnSubmit: false, // offer "Add to tracker" when you press Submit on a form
   };
 
   /** Values derived from other profile values, used when the user left them blank. */

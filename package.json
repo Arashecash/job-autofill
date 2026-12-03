@@ -6,8 +6,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "test": "node tests/run.mjs",
-    "zip": "rm -f job-autofill.zip && zip -r job-autofill.zip manifest.json src popup options icons README.md LICENSE"
+    "test": "node tests/tracker-script.mjs && node tests/run.mjs",
+    "zip": "rm -f job-autofill.zip && zip -r job-autofill.zip manifest.json src popup options icons tracker README.md LICENSE"
   },
   "devDependencies": {
     "puppeteer-core": "^26.0.0",

@@ -18,6 +18,7 @@
   <nav>
     <a href="#profile">Profile</a>
     <a href="#snippets">Saved answers &amp; shortcuts</a>
+    <a href="#tracker">Job tracker</a>
     <a href="#settings">Settings &amp; AI</a>
     <a href="#backup">Backup</a>
   </nav>
@@ -37,6 +38,29 @@
     </p>
     <div id="snippetList"></div>
     <button id="addSnippet" class="secondary">+ Add answer</button>
+  </section>
+
+  <section id="tracker">
+    <h2>Job tracker (Google Sheets)</h2>
+    <p class="help">Log each application to your Google Sheet with one click: from the popup, the right-click menu, the message after a fill, or (optionally) when you press Submit.</p>
+    <ol class="help steps">
+      <li>Click <b>Copy script</b> below. It already contains your secret key.</li>
+      <li>Open your tracker sheet → <b>Extensions → Apps Script</b>. Replace everything in <code>Code.gs</code> with the copied script. If your tab isn't called <code>2027 Tracker</code>, change <code>SHEET_NAME</code> at the top. Save.</li>
+      <li><b>Deploy → New deployment</b> → type <b>Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Click Deploy and allow access when Google asks.</li>
+      <li>Copy the <b>Web app URL</b> (ends in <code>/exec</code>), paste it below, and click <b>Test connection</b>.</li>
+    </ol>
+    <p class="help">"Anyone" only means the URL works without a Google sign-in; the script refuses any request without your secret key, and it can only add or update rows in that one tab.</p>
+    <div class="grid">
+      <label class="wide">Web app URL<input data-setting="trackerUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
+      <label>Secret key<input data-setting="trackerSecret" readonly></label>
+    </div>
+    <p>
+      <button id="copyScript" class="secondary">Copy script</button>
+      <button id="newSecret" class="secondary">New secret key</button>
+      <button id="testTracker" class="secondary">Test connection</button>
+      <span id="trackerResult"></span>
+    </p>
+    <label class="check"><input type="checkbox" data-setting="trackerAskOnSubmit"> When I press Submit / Send application on a form, ask to add it to the tracker</label>
   </section>
 
   <section id="settings">
