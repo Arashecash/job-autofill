@@ -9,7 +9,7 @@ It reads each field the way a person would (label, placeholder, the question aro
 - **Phones:** next to a country-code picker you get the national number, otherwise `+90 …`. Country-code dropdowns like `Turkey (+90)` are picked from `+90`.
 - **Dropdowns, radios and yes/no buttons:** `Turkey` matches `Türkiye`, `Türkei` or `TR`; `Male` matches `Man` or `Männlich`; `12` years matches `10+ years`; "Decline to answer" matches "I don't wish to answer".
 - **Languages:** English, German, Dutch, Turkish, French and Spanish field names.
-- **Works with** plain HTML forms, React/Vue controlled inputs, `role="combobox"` autocompletes (Greenhouse location), Workday list buttons, LinkedIn Easy Apply, Lever and Ashby-style yes/no buttons, and forms inside iframes.
+- **Works with** plain HTML forms, React/Vue controlled inputs, `role="combobox"` autocompletes (Greenhouse location), Ant Design dropdowns (Dayforce country, province, phone dialing code), Workday list buttons, LinkedIn Easy Apply, Lever and Ashby-style yes/no buttons, and forms inside iframes.
 
 Resume upload, consent checkboxes and signatures are left for you.
 
@@ -89,7 +89,7 @@ To teach it a new field, add an entry to `FIELDS` in `src/shared/fields.js`; the
 
 ### Tests
 
-End-to-end tests load the real extension in Chrome and fill fixture pages modelled on Greenhouse, Lever, Workday, LinkedIn Easy Apply, a German address form, a React controlled form and a generic contact form, plus the AI path with a stubbed API.
+End-to-end tests load the real extension in Chrome and fill fixture pages modelled on Greenhouse, Lever, Workday, Dayforce (Ant Design selects), LinkedIn Easy Apply, a German address form, a React controlled form and a generic contact form, plus the AI path with a stubbed API.
 
 ```
 npm install

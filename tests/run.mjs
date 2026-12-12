@@ -19,7 +19,7 @@ const fixtures = path.join(here, 'fixtures');
 
 const PROFILE = {
   firstName: 'Jane', lastName: 'Doe', email: 'jane@example.com', phoneCountryCode: '+90', phoneNumber: '5321234567',
-  street: 'Bagdat Caddesi', houseNumber: '123', addressLine2: 'Daire 4', district: 'Kadikoy', city: 'Istanbul', postalCode: '34710',
+  street: 'Bagdat Caddesi', houseNumber: '123', addressLine2: 'Daire 4', district: 'Kadikoy', city: 'Istanbul', postalCode: '34710', state: 'Izmir',
   country: 'Turkey', linkedin: 'https://linkedin.com/in/janedoe', github: 'https://github.com/janedoe', portfolio: 'https://janedoe.dev',
   website: 'https://blog.janedoe.dev', currentTitle: 'Lead Mobile Engineer', currentCompany: 'Acme Corp', yearsExperience: '12', yearsFlutter: '6',
   noticePeriod: '2 weeks', salaryExpectation: 'EUR 70,000', workAuthorization: 'yes', requiresSponsorship: 'yes', willingToRelocate: 'yes',
@@ -35,8 +35,11 @@ const SNIPPETS = [
 const VENDOR = {
   '/vendor/react.js': path.join(extPath, 'node_modules/react/umd/react.production.min.js'),
   '/vendor/react-dom.js': path.join(extPath, 'node_modules/react-dom/umd/react-dom.production.min.js'),
+  '/vendor/dayjs.js': path.join(extPath, 'node_modules/dayjs/dayjs.min.js'),
+  '/vendor/antd.js': path.join(extPath, 'node_modules/antd/dist/antd.min.js'),
 };
 const hasReact = fs.existsSync(VENDOR['/vendor/react.js']);
+const hasAntd = hasReact && fs.existsSync(VENDOR['/vendor/antd.js']);
 const server = http.createServer((req, res) => {
   if (VENDOR[req.url]) { res.writeHead(200, { 'content-type': 'text/javascript' }); return fs.createReadStream(VENDOR[req.url]).pipe(res); }
   const file = path.join(fixtures, path.normalize(decodeURIComponent(req.url.split('?')[0])).replace(/^(\.\.[/\\])+/, ''));
@@ -67,6 +70,7 @@ let checks = 0;
 const only = process.argv[2];
 for (const name of fs.readdirSync(fixtures).filter((f) => f.endsWith('.html') && (!only || f.includes(only)))) {
   if (name === 'react.html' && !hasReact) { console.log('- react.html skipped (npm i react@18 react-dom@18 to run it)'); continue; }
+  if (name === 'antd.html' && !hasAntd) { console.log('- antd.html skipped (npm i to install antd and dayjs)'); continue; }
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

@@ -154,13 +154,49 @@
     return want;
   }
 
+  /** The open Ant Design / rc-select popup for this input, if any. */
+  function antDropdown(near) {
+    if (!near || !near.closest('.ant-select, .rc-select')) return null;
+    const id = near.getAttribute('aria-controls') || near.getAttribute('aria-owns');
+    const list = id && document.getElementById(id);
+    const pop = list && list.closest('.ant-select-dropdown, .rc-select-dropdown');
+    if (pop && !/-hidden\b/.test(pop.className)) return pop;
+    return null;
+  }
+
   function visibleOptions(near) {
+    // Ant's role=option list (#id_list) is an off-screen a11y copy holding only
+    // the active option; the real, clickable rows are .ant-select-item-option.
+    const pop = antDropdown(near);
+    if (pop) {
+      return Array.from(pop.querySelectorAll('.ant-select-item-option, .rc-select-item-option'))
+        .filter((o) => !/-option-disabled\b/.test(o.className) && o.getAttribute('aria-disabled') !== 'true')
+        .map((o) => ({ text: (o.getAttribute('title') || o.textContent || '').trim(), value: '', el: o }));
+    }
     let scope = document;
     const id = near && (near.getAttribute('aria-controls') || near.getAttribute('aria-owns'));
     if (id && document.getElementById(id)) scope = document.getElementById(id);
     return Array.from(scope.querySelectorAll('[role="option"], [data-automation-id="promptOption"], li[class*="option"]'))
-      .filter((o) => JA.detect.isVisible(o))
-      .map((o) => ({ text: (o.getAttribute('aria-label') || o.textContent || '').trim(), value: '', el: o }));
+      .filter((o) => JA.detect.isVisible(o) && o.getAttribute('aria-disabled') !== 'true' && !/\bant-select-item-option-disabled\b/.test(o.className))
+      .map((o) => ({ text: (o.getAttribute('aria-label') || o.getAttribute('title') || o.textContent || '').trim(), value: '', el: o }));
+  }
+
+  /** Long Ant lists are virtual: only ~10 rows exist at a time. Scroll to find a match. */
+  async function scrollFind(near, value) {
+    const pop = antDropdown(near);
+    const holder = pop && pop.querySelector('.rc-virtual-list-holder');
+    if (!holder) return null;
+    holder.scrollTop = 0;
+    for (let i = 0; i < 80; i++) {
+      await sleep(60);
+      const hit = matchOption(visibleOptions(near), value);
+      if (hit) return hit;
+      const before = holder.scrollTop;
+      holder.scrollTop = before + Math.max(holder.clientHeight - 32, 64);
+      holder.dispatchEvent(new Event('scroll'));
+      if (holder.scrollTop === before) break;
+    }
+    return null;
   }
 
   async function waitOptions(near, ms = 1800) {
@@ -181,34 +217,61 @@
     fire(el || document.activeElement || document.body, 'keydown', { key: 'Escape', code: 'Escape', keyCode: 27 });
   }
 
+  /** A dropdown that only accepts one of its options (not a free-text autocomplete). */
+  function isStrictList(el) {
+    return !!(el.closest('.ant-select, .rc-select') || el.readOnly || el.getAttribute('aria-haspopup') === 'listbox');
+  }
+
+  function typeQuery(el, q) {
+    setNativeValue(el, q);
+    fire(el, 'input', { inputType: q ? 'insertText' : 'deleteContentBackward', data: q || null });
+    if (q) {
+      fire(el, 'keydown', { key: q.slice(-1) });
+      fire(el, 'keyup', { key: q.slice(-1) });
+    }
+  }
+
+  async function pick(option) {
+    // rc-select picks on click; others listen to mousedown/mouseup.
+    realClick(option.el);
+    await sleep(120);
+    return true;
+  }
+
   async function fillCombobox(c, value, key) {
     const el = c.el;
+    const strict = isStrictList(el);
+    const canType = el.tagName === 'INPUT' && !el.readOnly;
     el.focus({ preventScroll: true });
     realClick(el);
     const queries = [value];
     if (value.includes(',')) queries.push(value.split(',')[0].trim());
-    for (const q of queries) {
-      if (el.tagName === 'INPUT') {
-        setNativeValue(el, q);
-        fire(el, 'input', { inputType: 'insertText', data: q });
-        fire(el, 'keydown', { key: q.slice(-1) });
-        fire(el, 'keyup', { key: q.slice(-1) });
-      }
-      const opts = await waitOptions(el);
+    // "Türkiye" vs a list that says "Turkey": also search the other names.
+    if (strict) for (const a of aliasOf.get(norm(value)) || []) if (a.length > 3 && !queries.some((q) => norm(q) === a)) queries.push(a);
+    for (const q of canType ? queries : [value]) {
+      if (canType) typeQuery(el, q);
+      const opts = await waitOptions(el, canType ? 1200 : 1800);
       if (!opts.length) {
         // Plain autocomplete without a list (or slow API): keep the typed text.
-        if (el.tagName === 'INPUT' && q === queries[queries.length - 1]) { fire(el, 'change'); return true; }
+        if (canType && !strict && q === queries[queries.length - 1]) { fire(el, 'change'); return true; }
         continue;
       }
       let hit = matchOption(opts, value) || matchOption(opts, q);
       if (!hit && (key === 'location' || key === 'city') && opts.length) hit = { option: opts[0], score: 50 };
-      if (hit) {
-        realClick(hit.option.el);
-        await sleep(120);
-        return true;
-      }
+      if (hit) return pick(hit.option);
+      if (!canType) break;
     }
-    if (el.tagName === 'INPUT') { setNativeValue(el, ''); fire(el, 'input'); }
+    if (strict && canType) {
+      // The site's search may not ignore accents ("Izmir" vs "İzmir"): clear it
+      // and look through the whole list, which matchOption compares loosely.
+      typeQuery(el, '');
+      const hit = matchOption(await waitOptions(el, 1200), value) || await scrollFind(el, value);
+      if (hit) return pick(hit.option);
+    } else if (strict && antDropdown(el)) {
+      const hit = await scrollFind(el, value);
+      if (hit) return pick(hit.option);
+    }
+    if (canType) typeQuery(el, '');
     closeMenus(el);
     return false;
   }
@@ -232,6 +295,8 @@
       case 'text': case 'textarea':
         return el.isContentEditable ? !el.textContent.trim() : !String(el.value || '').trim();
       case 'combobox': {
+        const ant = el.closest('.ant-select');
+        if (ant) return !ant.querySelector('.ant-select-selection-item');
         if (String(el.value || '').trim()) return false;
         const box = el.closest('[class*="container"], [class*="select"], [role="combobox"]') || el.parentElement;
         return !(box && box.querySelector('[class*="singleValue"], [class*="single-value"], [class*="multiValue"], [class*="selected-value"]'));

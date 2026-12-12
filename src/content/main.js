@@ -30,6 +30,10 @@
     return f;
   }
 
+  // Your address goes in the first Country/State/City... of a form. Later ones
+  // usually belong to a job or school in the history sections.
+  const ONCE_KEYS = new Set(['country', 'state', 'city', 'district', 'postalCode', 'street', 'houseNumber', 'addressLine1', 'addressLine2', 'location']);
+
   async function run() {
     if (running) return { busy: true };
     running = true;
@@ -39,20 +43,50 @@
       if (!controls.length) return { controls: 0 };
       const { fills, rest } = JA.match.plan(controls, profile, snippets);
       const result = { controls: controls.length, filled: 0, ai: 0, review: 0, skipped: 0, failed: 0, aiError: null };
+      const used = new Map(); // form -> address keys already given a control
+      const firstUse = (f) => {
+        if (!ONCE_KEYS.has(f.key)) return true;
+        const scope = f.control.scope;
+        if (!used.has(scope)) used.set(scope, new Set());
+        const keys = used.get(scope);
+        if (keys.has(f.key)) return false;
+        keys.add(f.key);
+        return true;
+      };
+      const seen = new Set(controls.map((c) => c.el));
 
-      for (const f of fills) {
-        const c = f.control;
-        if (!settings.overwrite && !JA.fill.isEmpty(c)) { result.skipped++; continue; }
-        let ok = false;
-        try { ok = await JA.fill.fillControl(c, f.value, f.key); } catch (e) { console.warn('[Job Autofill]', e); }
-        if (ok) {
-          result.filled++;
-          if (settings.highlight) JA.ui.mark(c, f.source, `Job Autofill: ${f.key}`);
-        } else {
-          result.failed++;
-          rest.push(c);
+      const fillAll = async (batch) => {
+        let filled = 0;
+        for (const f of batch) {
+          const c = f.control;
+          if (!firstUse(f)) continue;
+          if (!settings.overwrite && !JA.fill.isEmpty(c)) { result.skipped++; continue; }
+          let ok = false;
+          try { ok = await JA.fill.fillControl(c, f.value, f.key); } catch (e) { console.warn('[Job Autofill]', e); }
+          if (ok) {
+            result.filled++;
+            filled++;
+            if (settings.highlight) JA.ui.mark(c, f.source, `Job Autofill: ${f.key}`);
+          } else {
+            result.failed++;
+            rest.push(c);
+          }
+          if (c.kind === 'combobox' || c.kind === 'listbutton') await sleep(80);
         }
-        if (c.kind === 'combobox' || c.kind === 'listbutton') await sleep(80);
+        return filled;
+      };
+
+      let filled = await fillAll(fills);
+      // Picking a country often enables the State list, or a choice reveals a
+      // follow-up question: look again for controls that appeared or were enabled.
+      for (let pass = 0; pass < 2 && filled; pass++) {
+        await sleep(400);
+        const more = JA.detect.collect(document).filter((c) => !seen.has(c.el));
+        if (!more.length) break;
+        for (const c of more) { seen.add(c.el); controls.push(c); }
+        const next = JA.match.plan(more, profile, snippets);
+        rest.push(...next.rest);
+        filled = await fillAll(next.fills);
       }
 
       // Ask Claude about what the rules could not place.

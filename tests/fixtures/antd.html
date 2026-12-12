@@ -1,0 +1,61 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Ant Design form (Dayforce style)</title></head><body>
+<!-- Needs antd@5, dayjs, react@18 and react-dom@18 in node_modules (served from /vendor/).
+     Mirrors the Dayforce candidate form: Ant Design selects whose inputs are type="search",
+     a read-only select, a state list that stays disabled until a country is picked, a
+     phone dialing-code picker, and a second Country/State in the work history that must stay empty. -->
+<div id="root" style="max-width:720px;padding:16px"></div>
+<script src="/vendor/react.js"></script><script src="/vendor/react-dom.js"></script>
+<script src="/vendor/dayjs.js"></script><script src="/vendor/antd.js"></script>
+<script>
+const h = React.createElement;
+const { Form, Input, Select, Space } = antd;
+const COUNTRIES = ['Afghanistan', 'Germany', 'Philippines', 'Turkey', 'Turkmenistan', 'United States'].map((c) => ({ value: c, label: c }));
+// Long like the real list (81 provinces), so Ant renders it virtually and
+// "İzmir" is not in the first screen of rows.
+const TR = ['Adana', 'Adıyaman', 'Afyonkarahisar', 'Ağrı', 'Aksaray', 'Amasya', 'Ankara', 'Antalya', 'Ardahan', 'Artvin',
+  'Aydın', 'Balıkesir', 'Bartın', 'Batman', 'Bayburt', 'Bilecik', 'Bingöl', 'Bitlis', 'Bolu', 'Burdur', 'Bursa',
+  'Çanakkale', 'Çankırı', 'Çorum', 'Denizli', 'Diyarbakır', 'Düzce', 'Edirne', 'Elazığ', 'Erzincan', 'Erzurum',
+  'Eskişehir', 'Gaziantep', 'Giresun', 'Gümüşhane', 'Hakkâri', 'Hatay', 'Iğdır', 'Isparta', 'İstanbul', 'İzmir',
+  'Kahramanmaraş', 'Karabük', 'Karaman', 'Kars', 'Kastamonu', 'Kayseri', 'Kilis', 'Kırıkkale', 'Kırklareli', 'Manisa'];
+const STATES = { Turkey: TR, Germany: ['Berlin', 'Bayern'] };
+const DIAL = [['+1', 'Turks and Caicos Islands', '🇹🇨'], ['+49', 'Germany', '🇩🇪'], ['+90', 'Türkiye', '🇹🇷'], ['+590', 'Guadeloupe', '🇬🇵'], ['+993', 'Turkmenistan', '🇹🇲']]
+  .map(([code, name, flag]) => ({ value: name, label: h('span', null, `${flag} ${code} ${name}`), search: `${code} ${name}` }));
+const SOURCES = ['Employee Referral', 'Other', 'Indeed', 'Agency', 'LinkedIn'].map((c) => ({ value: c, label: c }));
+const byText = (input, o) => String(o.search || o.label).toLowerCase().includes(input.toLowerCase());
+
+function App() {
+  const [s, setS] = React.useState({});
+  const set = (k) => (v) => setS((p) => Object.assign({}, p, { [k]: v }));
+  const states = (STATES[s.country] || []).map((x) => ({ value: x, label: x }));
+  const states2 = (STATES[s.country2] || []).map((x) => ({ value: x, label: x }));
+  return h(Form, { layout: 'vertical', name: 'app' },
+    h(Form.Item, { label: 'First Name', name: 'first' }, h(Input, { onChange: (e) => set('first')(e.target.value) })),
+    h(Form.Item, { label: 'Mobile Phone Number', name: 'mobile', required: true },
+      h(Space.Compact, { block: true },
+        h(Select, { 'aria-label': 'Country dialing code', showSearch: true, style: { width: 160 }, options: DIAL, filterOption: byText, onChange: set('dial') }),
+        h(Input, { autoComplete: 'tel-national', onChange: (e) => set('mobile')(e.target.value) }))),
+    h(Form.Item, { label: 'Preferred Contact Method', name: 'contact', required: true },
+      h(Select, { options: ['Email', 'Mobile Phone', 'Home Phone'].map((x) => ({ value: x, label: x })), onChange: set('contact') })),
+    h(Form.Item, { label: 'Country', name: 'countryCode', required: true },
+      h(Select, { showSearch: true, options: COUNTRIES, filterOption: byText, onChange: set('country') })),
+    h(Form.Item, { label: 'State/Province', name: 'stateCode', required: true },
+      h(Select, { showSearch: true, disabled: !s.country, options: states, filterOption: byText, onChange: set('state') })),
+    h(Form.Item, { label: 'City', name: 'city' }, h(Input, { onChange: (e) => set('city')(e.target.value) })),
+    h(Form.Item, { label: 'How did you hear about this job?', name: 'candidateSource', required: true },
+      h(Select, { options: SOURCES, onChange: set('source') })),
+    h('h3', null, 'Work Experience'),
+    h(Form.Item, { label: 'Employer Name', name: 'employer' }, h(Input, null)),
+    h(Form.Item, { label: 'Country', name: 'workCountry' },
+      h(Select, { showSearch: true, options: COUNTRIES, filterOption: byText, onChange: set('country2') })),
+    h(Form.Item, { label: 'State/Province', name: 'workState' },
+      h(Select, { showSearch: true, disabled: !s.country2, options: states2, filterOption: byText, onChange: set('state2') })),
+    h('output', { id: 'state-dial', 'data-expect': 'Türkiye' }, s.dial || ''),
+    h('output', { id: 'state-mobile', 'data-expect': '5321234567' }, s.mobile || ''),
+    h('output', { id: 'state-country', 'data-expect': 'Turkey' }, s.country || ''),
+    h('output', { id: 'state-state', 'data-expect': 'İzmir' }, s.state || ''),
+    h('output', { id: 'state-source', 'data-expect': 'LinkedIn' }, s.source || ''),
+    h('output', { id: 'state-country2', 'data-expect': '' }, s.country2 || ''),
+    h('output', { id: 'state-state2', 'data-expect': '' }, s.state2 || ''));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script></body></html>

@@ -51,7 +51,12 @@
   }
 
   function isControl(el) {
-    if (el.matches('input')) return !SKIP_INPUT_TYPES.has((el.type || 'text').toLowerCase());
+    if (el.matches('input')) {
+      const type = (el.type || 'text').toLowerCase();
+      // Ant Design / rc-select dropdowns use <input type="search" role="combobox">.
+      if (type === 'search' && (el.getAttribute('role') === 'combobox' || el.getAttribute('aria-haspopup') === 'listbox')) return true;
+      return !SKIP_INPUT_TYPES.has(type);
+    }
     return true;
   }
 

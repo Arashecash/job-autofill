@@ -10,7 +10,7 @@
       return c.el.closest('fieldset, [role="radiogroup"]') || c.els[0].parentElement;
     }
     if (c.kind === 'combobox') {
-      return c.el.closest('[class*="control"], [class*="container"]') || c.el;
+      return c.el.closest('.ant-select, [class*="control"], [class*="container"]') || c.el;
     }
     return c.el;
   }
